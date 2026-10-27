@@ -20,6 +20,11 @@ def load_datasets(data_dir: Path = DEFAULT_DATA_DIR) -> tuple[pd.DataFrame, pd.D
     # TODO: read train.csv and test.csv from data_dir with pd.read_csv, and
     # return them as a (train_df, test_df) tuple
 
+    train_df = pd.read_csv(data_dir/"train.csv")
+    test_df = pd.read_csv(data_dir/"test.csv")
+
+    return (train_df, test_df)
+
 
 def restrict_to_scope(
     df: pd.DataFrame,
@@ -45,6 +50,18 @@ def restrict_to_scope(
     # is set, draw a reproducible random sample of at most that many rows for
     # each city and concatenate the results back into a single DataFrame
 
+    filter_df = df[df["city"].isin(cities)][columns]
+    result_df = pd.DataFrame()
+
+    if max_rows_per_city:
+        for city in cities:
+            temp = filter_df[filter_df["city"] == city].sample(n=max_rows_per_city, random_state=random_state)
+            result_df = pd.concat([result_df, temp])
+
+    else:
+        result_df = filter_df
+    
+    return result_df
 
 
 
@@ -70,6 +87,12 @@ def fill_missing_by_city(
     # city_col and apply forward-fill followed by backward-fill within each
     # group with groupby().transform() — never fill across cities
 
+    result_df = df.sort_values(by=[city_col, date_col])
+
+    for col in columns:
+        result_df[col] = result_df.groupby(city_col)[col].transform(lambda x: x.ffill().bfill())
+
+    return result_df
 
 # ============================================================================
 # Session 3 — optional modules (not needed for Session 2's practical_3)
