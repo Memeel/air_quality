@@ -3,7 +3,7 @@
 import argparse
 import json
 
-from air_quality.workflows import PipelineConfig, run_baseline
+from air_quality.workflows import PipelineConfig, run_baseline, AdvancedPipelineConfig, run_advanced
 
 
 def parse_args() -> argparse.Namespace:
@@ -12,6 +12,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--test-city", default="Nairobi")
     return parser.parse_args()
 
+def parse_advanced_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Run the Air Quality advanced pipeline")
+    parser.add_argument("--train-city", default="Kampala")
+    parser.add_argument("--test-city", default="Bujumbura")
+    return parser.parse_args()
 
 def main() -> None:
     args = parse_args()
@@ -19,6 +24,16 @@ def main() -> None:
     metrics = run_baseline(config)
     print(json.dumps(metrics, indent=2))
 
+def advanced() -> None:
+    args = parse_advanced_args()
+    config = AdvancedPipelineConfig(train_city=args.train_city, test_city=args.test_city)
+    metrics = run_advanced(config)
+    print(json.dumps(metrics, indent=2))
 
 if __name__ == "__main__":
+    print("Running baseline pipeline...")
     main()
+    print("\n")
+    
+    print("Running advanced pipeline...")
+    advanced()
