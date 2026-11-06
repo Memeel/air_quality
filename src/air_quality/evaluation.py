@@ -106,6 +106,41 @@ def evaluate_group_cv(
     # regression_metrics, then aggregate the mean and std of each metric
     # across folds
 
+    n = df[groups_col].nunique()
+    group_kfold = GroupKFold(n_splits=n)
+    splitting = group_kfold.split(X = df, y = df[target_col], groups = df[groups_col])
+
+    list_folds = []
+
+    for train_index, test_index in splitting:
+        model_clone = clone(model)
+        train_df = df.iloc[train_index]
+        test_df = df.iloc[test_index]
+
+        model_clone.fit(train_df[feature_cols], train_df[target_col])
+        prediction = model_clone.predict(test_df[feature_cols])
+
+        list_folds.append({
+            "test_group": test_df[groups_col].iloc[0],
+            **regression_metrics(test_df[target_col], prediction)
+        })
+
+    rmses = [fold["rmse"] for fold in list_folds]
+    maes = [fold["mae"] for fold in list_folds]
+    r2s = [fold["r2"] for fold in list_folds]
+
+    dict_folds = {"folds": list_folds,
+                  "rmse_mean": np.mean(rmses), "rmse_std": np.std(rmses),
+                  "mae_mean": np.mean(maes), "mae_std": np.std(maes),
+                  "r2_mean": np.mean(r2s), "r2_std": np.std(r2s)
+                  }
+
+    return dict_folds
+
+
+
+        
+
 
 
 

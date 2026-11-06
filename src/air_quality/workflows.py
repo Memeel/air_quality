@@ -76,9 +76,7 @@ class AdvancedPipelineConfig:
     add or remove fields here as your pipeline evolves — see each module's page
     under content/session3/ for what changes.
     """
-
-    train_city: str = "Kampala"
-    test_city: str = "Bujumbura"
+    
     cities: list[str] = field(
         default_factory=lambda: ["Kampala", "Nairobi", "Lagos", "Bujumbura"]
     )
@@ -115,11 +113,8 @@ def run_advanced(config: AdvancedPipelineConfig | None = None) -> dict:
 
     fillable_columns = [c for c in cleaned.columns if c not in ("city", "date")]
     cleaned = data.fill_missing_by_city(cleaned, fillable_columns)
-    
     enriched = features.add_temporal_features(cleaned)
-    train_split = enriched[enriched["city"] == config.train_city]
-    test_split = enriched[enriched["city"] == config.test_city]
     feature_cols = features.feature_columns(enriched)
 
     model = LinearRegression()
-    return evaluation.evaluate_manual_split(model, train_split, test_split, feature_cols)
+    return evaluation.evaluate_group_cv(model, enriched, feature_cols, groups_col="city", target_col="pm2_5")

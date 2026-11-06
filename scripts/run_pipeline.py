@@ -26,7 +26,7 @@ def main() -> None:
 
 def advanced() -> None:
     args = parse_advanced_args()
-    config = AdvancedPipelineConfig(train_city=args.train_city, test_city=args.test_city)
+    config = AdvancedPipelineConfig()
     metrics = run_advanced(config)
     print(json.dumps(metrics, indent=2))
 
