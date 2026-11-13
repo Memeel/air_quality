@@ -29,6 +29,12 @@ def select_k_best_features(
     # and df[target_col], then use its get_support() boolean mask to return
     # the corresponding names from feature_cols
 
+    selector = SelectKBest(score_func=f_regression, k=k)
+    selector.fit(df[feature_cols], df[target_col])
+    selected_features = selector.get_support(indices=True)
+    return [feature_cols[i] for i in selected_features]
+
+
 
 def select_features_rfe(
     model,
@@ -60,3 +66,8 @@ def select_features_rfe(
     # TODO: fit RFE(estimator=model, n_features_to_select=n_features_to_select)
     # on df[feature_cols] and df[target_col], then use its get_support()
     # boolean mask the same way as select_k_best_features
+
+    rfe = RFE(estimator=model, n_features_to_select=n_features_to_select)
+    rfe.fit(df[feature_cols], df[target_col])
+    selected_features_rfe = rfe.get_support(indices=True)
+    return [feature_cols[i] for i in selected_features_rfe]

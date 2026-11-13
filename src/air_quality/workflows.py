@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 
 from sklearn.linear_model import LinearRegression
 
-from air_quality import data, evaluation, features
+from air_quality import data, evaluation, features, selection
 
 DEFAULT_COLUMNS = [
     "city",
@@ -80,7 +80,6 @@ class AdvancedPipelineConfig:
     cities: list[str] = field(
         default_factory=lambda: ["Kampala", "Nairobi", "Lagos", "Bujumbura"]
     )
-    columns: list[str] = field(default_factory=lambda: list(DEFAULT_COLUMNS))
     missing_threshold: float = 0.7
 
 
@@ -107,7 +106,7 @@ def run_advanced(config: AdvancedPipelineConfig | None = None) -> dict:
     config = config or AdvancedPipelineConfig()
     train_df, _ = data.load_datasets()
 
-    scoped = data.restrict_to_scope(train_df, config.cities, config.columns)
+    scoped = data.restrict_to_scope(train_df, config.cities, train_df.columns)
     columns_to_drop = data.columns_above_missing_threshold(scoped, config.missing_threshold)
     cleaned = data.drop_columns(scoped, columns_to_drop)
 
@@ -117,4 +116,6 @@ def run_advanced(config: AdvancedPipelineConfig | None = None) -> dict:
     feature_cols = features.feature_columns(enriched)
 
     model = LinearRegression()
-    return evaluation.evaluate_group_cv(model, enriched, feature_cols, groups_col="city", target_col="pm2_5")
+    rfe_features = selection.select_features_rfe(model, enriched, feature_cols, target_col="pm2_5", n_features_to_select=8)
+
+    return evaluation.evaluate_group_cv(model, enriched, rfe_features, groups_col="city", target_col="pm2_5")
