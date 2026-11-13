@@ -7,7 +7,7 @@ this module never requires it to be installed.
 
 import pandas as pd
 from sklearn.model_selection import GridSearchCV, GroupKFold
-
+from xgboost import XGBRegressor
 
 def tune_xgboost(
     df: pd.DataFrame,
@@ -50,4 +50,33 @@ def tune_xgboost(
     # negative from "neg_..." scorers — negate them back to plain values; r2
     # does not need negating)
 
+    grid = GridSearchCV(
+      XGBRegressor(n_estimators=100, random_state=42),
+      param_grid,
+      cv=GroupKFold(n_splits=df[groups_col].nunique()),
+      scoring={
+        "rmse": "neg_root_mean_squared_error",
+        "mae": "neg_mean_absolute_error",
+        "r2": "r2"
+      },
+      refit="rmse"
+    )
 
+    grid.fit(df[feature_cols], df[target_col], groups=df[groups_col])
+
+    cv_results = []
+    results = grid.cv_results_
+    
+    for i in range(len(results["params"])):
+        cv_results.append({
+            "params": results["params"][i],
+            "rmse": -results["mean_test_rmse"][i],
+            "mae": -results["mean_test_mae"][i],
+            "r2": results["mean_test_r2"][i]
+        })
+
+    return {
+        "best_params": grid.best_params_,
+        "best_rmse": -grid.best_score_,
+        "cv_results": cv_results
+    }
