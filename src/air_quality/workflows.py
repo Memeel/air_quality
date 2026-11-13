@@ -4,7 +4,8 @@ from dataclasses import dataclass, field
 
 from sklearn.linear_model import LinearRegression
 
-from air_quality import data, evaluation, features, selection
+from xgboost import XGBRegressor
+from air_quality import data, evaluation, features, selection, tuning
 
 DEFAULT_COLUMNS = [
     "city",
@@ -116,6 +117,18 @@ def run_advanced(config: AdvancedPipelineConfig | None = None) -> dict:
     feature_cols = features.feature_columns(enriched)
 
     model = LinearRegression()
-    rfe_features = selection.select_features_rfe(model, enriched, feature_cols, target_col="pm2_5", n_features_to_select=8)
+    rfe_selected = selection.select_features_rfe(model, enriched, feature_cols, target_col="pm2_5", n_features_to_select=8)
 
-    return evaluation.evaluate_group_cv(model, enriched, rfe_features, groups_col="city", target_col="pm2_5")
+    param_grid = {
+        "max_depth": [3, 5],
+        "learning_rate": [0.05, 0.2]
+    }
+
+    tuning_results = tuning.tune_xgboost(enriched, rfe_selected, param_grid)
+    
+    best_params = tuning_results["best_params"]
+    model = XGBRegressor(n_estimators=100, random_state=42, **best_params)
+
+    res = evaluation.evaluate_group_cv(model, enriched, rfe_selected, groups_col="city", target_col="pm2_5")
+
+    return res
