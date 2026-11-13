@@ -45,6 +45,10 @@ class AirQualityCleaner(BaseEstimator, TransformerMixin):
         # data.columns_above_missing_threshold(X, self.missing_threshold),
         # then return self
 
+        self.columns_to_drop_ = data.columns_above_missing_threshold(X, self.missing_threshold)
+
+        return self
+
     def transform(self, X):
         """
         Apply the frozen drop decision from fit(), then fill what remains
@@ -62,3 +66,9 @@ class AirQualityCleaner(BaseEstimator, TransformerMixin):
         # what remains per city with data.fill_missing_by_city (every column
         # except "city"/"date"), then return only the numeric feature columns
         # (features.feature_columns) of the result
+
+        X = data.drop_columns(X, self.columns_to_drop_)
+        fillable_columns = [c for c in X.columns if c not in ("city", "date")]
+        X = data.fill_missing_by_city(X, fillable_columns)
+        
+        return X[features.feature_columns(X)]
