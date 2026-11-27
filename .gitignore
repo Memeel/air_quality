@@ -27,3 +27,7 @@ data/
 # OS files
 .DS_Store
 Thumbs.db
+
+# MLRuns
+mlruns/
+notebooks/session3/mlruns_registry_demo
