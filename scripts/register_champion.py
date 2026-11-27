@@ -40,6 +40,45 @@ def main() -> None:
     # whichever one scored lower, and print a short summary of both
     # candidates and which one won.
 
+    train_df, _ = data.load_datasets()
+
+    columns = [c for c in train_df.columns if c not in EXCLUDED_RAW_COLUMNS]
+    scoped = data.restrict_to_scope(train_df, ALL_CITIES, columns)
+    enriched = features.add_temporal_features(scoped)
+    
+    results = {}
+
+    for model_class in [LinearRegression, Ridge]:
+        pipeline = Pipeline([
+            ("cleaner", AirQualityCleaner(missing_threshold=0.6)),
+            ("rfe", RFE(estimator=model_class(), n_features_to_select=8)),
+            ("model", model_class())
+        ])
+        
+        scores = cross_val_score(
+            pipeline, 
+            enriched, 
+            enriched["pm2_5"], 
+            groups=enriched["city"], 
+            cv=GroupKFold(n_splits=4),
+            scoring="neg_root_mean_squared_error",
+        )
+
+        pipeline.fit(enriched, enriched["pm2_5"])
+        version = registry.register_pipeline(pipeline, MODEL_NAME)
+
+        rmse_mean = -scores.mean()
+        results[model_class.__name__] = (version, rmse_mean)
+
+    best_model = min(results, key=lambda k: results[k][1])
+    best_version = results[best_model][0]
+    registry.promote_to_champion(MODEL_NAME, best_version)
+
+    print("Model registration summary:")
+    for model_name, (version, rmse_mean) in results.items():
+        print(f"  {model_name}: version {version}, rmse_mean={rmse_mean:.4f}")
+
+    print(f"Promoted {best_model} version {best_version} to champion.")
 
 
 
